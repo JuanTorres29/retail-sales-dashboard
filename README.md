@@ -1,8 +1,8 @@
 # From 1,067,371 messy sales lines to one page you can trust
 
-A UK online gift shop exported two years of sales to Excel. The file looks fine until you add it up. This project cleans it, proves that nothing was lost on the way and turns it into two reports with the same numbers: a web page that opens anywhere and a Power BI file.
+A UK online gift shop exported two years of sales to Excel. The file looks fine until you add it up. This project cleans it, proves that nothing was lost on the way and turns it into three reports with the same numbers: a web page that opens anywhere, a Power BI file and an Excel workbook.
 
-**[Open the page](https://juantorres29.github.io/retail-sales-dashboard/dashboard/)** · **[Download the Power BI file](https://github.com/JuanTorres29/retail-sales-dashboard/raw/main/powerbi/Sales.pbix)** (5 MB)
+**[Open the page](https://juantorres29.github.io/retail-sales-dashboard/dashboard/)** · **[Power BI file](https://github.com/JuanTorres29/retail-sales-dashboard/raw/main/powerbi/Sales.pbix)** (5 MB) · **[Excel file](https://github.com/JuanTorres29/retail-sales-dashboard/raw/main/excel/Sales.xlsx)** (7 MB)
 
 ![The dashboard](tablero-completo.png)
 
@@ -40,15 +40,27 @@ Every chart has a table with the same numbers. It works on a phone, in dark mode
 - **Check on every refresh:** the Cleaning page subtracts the report from the reconciliation. The difference has to be £0.00.
 - `Sales.pbip` is the same report saved as text, so every change can be reviewed in git. It reads the clean tables from this repository: press Refresh the first time. To use other data, change the `Folder` parameter.
 
+## The same report in Excel
+
+![The Excel dashboard with Germany and France selected](excel/dashboard.png)
+
+`Sales.xlsx` is a normal workbook: pivot tables, slicers and formulas. No macros and no add-ins.
+
+- **Two slicers move the whole page:** headline numbers, months and best sellers. The countries chart turns grey for what is outside the selection.
+- **One yellow cell sets the last month.** Add the new rows, change the month, press Refresh All, and the titles, the comparisons and the charts move with it.
+- **Every figure can be traced:** the page reads the Numbers sheet, Numbers reads the pivot tables, and the pivot tables read the Data sheet.
+- **Checked before saving:** the script clicks each of the 45 filters and compares the page with SQL. If one number differs, there is no file.
+
 ## Run it
 
 ```bash
 pip install -r requirements.txt
 python pipeline.py          # the web page
-python powerbi/export.py    # the clean tables for Power BI
+python powerbi/export.py    # the clean tables for Power BI and Excel
+python excel/build.py       # the Excel file: needs Excel on Windows and pywin32
 ```
 
-Both download the public workbook and stop with an error if the lines or the pounds don't add up. Each takes less than a minute.
+The first two download the public workbook and stop with an error if the lines or the pounds don't add up. Each step takes about a minute or less.
 
 | File | What it is |
 |---|---|
@@ -58,7 +70,9 @@ Both download the public workbook and stop with an error if the lines or the pou
 | `dashboard/customers-slipping-away.csv` | The call list |
 | `powerbi/Sales.pbix` | The Power BI report, with data |
 | `powerbi/Sales.pbip` | The same report as text: model (TMDL) and pages (PBIR) |
-| `powerbi/export.py` | Writes the clean tables (Parquet) that Power BI reads |
+| `powerbi/export.py` | Writes the clean tables (Parquet) that Power BI and Excel read |
+| `excel/Sales.xlsx` | The Excel dashboard, with data |
+| `excel/build.py` | Builds the workbook through Excel and checks it against SQL |
 
 ## Choices worth knowing
 
