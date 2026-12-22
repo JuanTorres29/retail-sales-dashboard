@@ -1,2 +1,5 @@
-data/
+/data/
 __pycache__/
+.pbi/
+localSettings.json
+cache.abf
