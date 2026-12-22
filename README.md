@@ -1,14 +1,14 @@
 # From 1,067,371 messy sales lines to one page you can trust
 
-A UK online gift shop exported two years of sales to Excel. The file looks fine until you add it up. This project cleans it, proves that nothing was lost on the way and turns it into a single HTML page that opens anywhere.
+A UK online gift shop exported two years of sales to Excel. The file looks fine until you add it up. This project cleans it, proves that nothing was lost on the way and turns it into two reports with the same numbers: a web page that opens anywhere and a Power BI file.
 
-**[Open the page](https://juantorres29.github.io/retail-sales-dashboard/dashboard/)**
+**[Open the page](https://juantorres29.github.io/retail-sales-dashboard/dashboard/)** · **[Download the Power BI file](https://github.com/JuanTorres29/retail-sales-dashboard/raw/main/powerbi/Sales.pbix)** (5 MB)
 
 ![The dashboard](tablero-completo.png)
 
 ## What was wrong with the file
 
-| Problem | Lines | Value | What I did |
+| Problem | Lines | Value | What was done |
 |---|---:|---:|---|
 | The same nine days exported in both sheets | 22,523 | £377,488 | Kept one copy |
 | Repeated lines inside one invoice | 11,812 | £54,228 | Kept one copy, listed for the owner to confirm |
@@ -18,7 +18,7 @@ A UK online gift shop exported two years of sales to Excel. The file looks fine 
 | **Clean product sales** | **1,018,635** | **£18,888,429** | |
 | **The file as it came** | **1,067,371** | **£19,287,251** | Adds up to the penny |
 
-The one I like most: on 10 June 2011 someone typed 60 picnic baskets at £649.50, the price of a box of 60. Three minutes later they fixed it, but with a "Manual" credit instead of the product's code. If you only filter out fees and adjustments, the fix disappears and £38,970 of sales that never happened stay in. The pipeline pairs those cases by customer, amount and time.
+The most telling case: on 10 June 2011 someone typed 60 picnic baskets at £649.50, the price of a box of 60. Three minutes later they fixed it, but with a "Manual" credit instead of the product's code. If you only filter out fees and adjustments, the fix disappears and £38,970 of sales that never happened stay in. The pipeline pairs those cases by customer, amount and time.
 
 ## What the page answers
 
@@ -29,14 +29,26 @@ The one I like most: on 10 June 2011 someone typed 60 picnic baskets at £649.50
 
 Every chart has a table with the same numbers. It works on a phone, in dark mode and with a keyboard.
 
+## The same report in Power BI
+
+![The Power BI report: sales, customers and cleaning](powerbi/report.png)
+
+`Sales.pbix` opens in Power BI Desktop with the data inside.
+
+- **Model:** one sales table with date, product, country and customer around it, and 33 DAX measures.
+- **Titles that state the finding** and change with the data and the filters.
+- **Check on every refresh:** the Cleaning page subtracts the report from the reconciliation. The difference has to be £0.00.
+- `Sales.pbip` is the same report saved as text, so every change can be reviewed in git. It reads the clean tables from this repository: press Refresh the first time. To use other data, change the `Folder` parameter.
+
 ## Run it
 
 ```bash
 pip install -r requirements.txt
-python pipeline.py
+python pipeline.py          # the web page
+python powerbi/export.py    # the clean tables for Power BI
 ```
 
-It downloads the public workbook, builds `dashboard/index.html` and stops with an error if the lines or the pounds don't add up. It takes less than a minute.
+Both download the public workbook and stop with an error if the lines or the pounds don't add up. Each takes less than a minute.
 
 | File | What it is |
 |---|---|
@@ -44,6 +56,9 @@ It downloads the public workbook, builds `dashboard/index.html` and stops with a
 | `dashboard/template.html` | The page: plain HTML, CSS and JavaScript, no libraries |
 | `dashboard/index.html` | The result, with data and fonts inside |
 | `dashboard/customers-slipping-away.csv` | The call list |
+| `powerbi/Sales.pbix` | The Power BI report, with data |
+| `powerbi/Sales.pbip` | The same report as text: model (TMDL) and pages (PBIR) |
+| `powerbi/export.py` | Writes the clean tables (Parquet) that Power BI reads |
 
 ## Choices worth knowing
 

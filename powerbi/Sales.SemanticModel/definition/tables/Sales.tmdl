@@ -1,0 +1,280 @@
+/// One row per clean sales line. Returns are negative.
+table Sales
+	lineageTag: 3c16c42d-43ed-4587-8731-4d3d34165cfb
+
+	/// Product sales minus returns, in pounds.
+	measure 'Net sales' = SUM ( Sales[Value] )
+		formatString: \£#,0;-\£#,0;\£#,0
+		displayFolder: Sales
+		lineageTag: 8f596cee-c09a-403d-8259-b75b35dd3205
+
+	/// Net sales from December 2010 to November 2011.
+	measure 'Last 12 months' = CALCULATE ( [Net sales], 'Date'[Period] = "Last 12 months" )
+		formatString: \£#,0;-\£#,0;\£#,0
+		displayFolder: Sales
+		lineageTag: d15c7a1b-6620-4ad1-ae16-bccf760f4749
+
+	/// Net sales from December 2009 to November 2010.
+	measure '12 months before' = CALCULATE ( [Net sales], 'Date'[Period] = "12 months before" )
+		formatString: \£#,0;-\£#,0;\£#,0
+		displayFolder: Sales
+		lineageTag: 31170193-f85c-4645-83a2-4cf7a2ee94df
+
+	/// Net sales of the last 12 months against the 12 before.
+	measure 'Sales change' = DIVIDE ( [Last 12 months] - [12 months before], [12 months before] )
+		formatString: ▲ 0.0%;▼ 0.0%;0.0%
+		displayFolder: Sales
+		lineageTag: 17f002b1-c600-4d28-b103-8640532b1e6a
+
+	/// Invoices with at least one sale. Pure returns do not count as orders.
+	measure Orders = CALCULATE ( DISTINCTCOUNT ( Sales[Invoice] ), Sales[Quantity] > 0 )
+		formatString: #,0
+		displayFolder: Orders
+		lineageTag: 9d10b9b6-13fb-4cbf-96f8-af615226d182
+
+	/// Orders from December 2010 to November 2011.
+	measure 'Orders, last 12 months' = CALCULATE ( [Orders], 'Date'[Period] = "Last 12 months" )
+		formatString: #,0
+		displayFolder: Orders
+		lineageTag: 1aab04f6-ead0-4206-acf5-730bde6fbf77
+
+	/// Orders of the last 12 months against the 12 before.
+	measure 'Orders change' =
+			VAR YearBefore = CALCULATE ( [Orders], 'Date'[Period] = "12 months before" )
+			RETURN
+			    DIVIDE ( [Orders, last 12 months] - YearBefore, YearBefore )
+		formatString: ▲ 0.0%;▼ 0.0%;0.0%
+		displayFolder: Orders
+		lineageTag: 89ec63d8-29e0-410b-91f9-92a9d0ca61ce
+
+	/// Net sales per order in the last 12 months.
+	measure 'Average order' = DIVIDE ( [Last 12 months], [Orders, last 12 months] )
+		formatString: \£#,0;-\£#,0;\£#,0
+		displayFolder: Orders
+		lineageTag: 601de4e7-6e55-42f7-b283-95781468f777
+
+	/// Average order of the last 12 months against the 12 before.
+	measure 'Average order change' =
+			VAR YearBefore =
+			    DIVIDE (
+			        [12 months before],
+			        CALCULATE ( [Orders], 'Date'[Period] = "12 months before" )
+			    )
+			RETURN
+			    DIVIDE ( [Average order] - YearBefore, YearBefore )
+		formatString: ▲ 0.0%;▼ 0.0%;0.0%
+		displayFolder: Orders
+		lineageTag: b0c9a667-0a67-4339-9015-a9fa2fc13eeb
+
+	/// Customers with at least one sale. Lines without a customer number are left out.
+	measure Customers = CALCULATE ( DISTINCTCOUNTNOBLANK ( Sales[Customer number] ), Sales[Quantity] > 0 )
+		formatString: #,0
+		displayFolder: Customers
+		lineageTag: 65351df5-50c2-4118-9546-c0ea31846625
+
+	/// Customers who bought from December 2010 to November 2011.
+	measure 'Customers, last 12 months' = CALCULATE ( [Customers], 'Date'[Period] = "Last 12 months" )
+		formatString: #,0
+		displayFolder: Customers
+		lineageTag: 6bf548a8-1d64-43c7-836a-38e500d84554
+
+	/// Customers of the last 12 months against the 12 before.
+	measure 'Customers change' =
+			VAR YearBefore = CALCULATE ( [Customers], 'Date'[Period] = "12 months before" )
+			RETURN
+			    DIVIDE ( [Customers, last 12 months] - YearBefore, YearBefore )
+		formatString: ▲ 0.0%;▼ 0.0%;0.0%
+		displayFolder: Customers
+		lineageTag: 4590ca97-6f36-4435-b2d1-d3db28fd0495
+
+	/// Share of all customers that falls in the group.
+	measure 'Share of customers' = DIVIDE ( [Customers], CALCULATE ( [Customers], ALL ( Customer ), NOT ISBLANK ( Customer[Customer number] ) ) )
+		formatString: 0%
+		displayFolder: Customers
+		lineageTag: 096a7588-9ec6-4cc0-93a5-71666cf472c1
+
+	/// Share of the sales with a customer number that comes from the group.
+	measure 'Share of sales' = DIVIDE ( [Net sales], CALCULATE ( [Net sales], ALL ( Customer ), NOT ISBLANK ( Customer[Customer number] ) ) )
+		formatString: 0%
+		displayFolder: Customers
+		lineageTag: 62931b8b-0a9f-4c5f-8778-7d94b70b00e2
+
+	/// Share of a month's new customers who bought again N months later. Blank when the file ends before that month closes.
+	measure 'Bought again' =
+			VAR FirstMonth = SELECTEDVALUE ( Customer[First month] )
+			VAR LaterMonth = EDATE ( FirstMonth, SELECTEDVALUE ( 'Months later'[Months later] ) )
+			VAR CameBack = CALCULATE ( [Customers], 'Date'[Month start] = LaterMonth )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( FirstMonth )
+			            && LaterMonth < DATE ( 2011, 12, 1 ),
+			        DIVIDE ( CameBack + 0, [Customers] )
+			    )
+		formatString: 0%
+		displayFolder: Customers
+		lineageTag: 8a159884-2d0e-4a9b-80b0-428a3ed61f16
+
+	/// Value of the returned lines as a share of the value sold, last 12 months.
+	measure Returned =
+			VAR Sold = CALCULATE ( [Last 12 months], Sales[Quantity] > 0 )
+			VAR SentBack = - CALCULATE ( [Last 12 months], Sales[Quantity] < 0 )
+			RETURN
+			    DIVIDE ( SentBack, Sold )
+		formatString: 0.0%
+		displayFolder: Sales
+		lineageTag: ab753a5c-35f6-4ff8-bc27-74025482e48a
+
+	/// Returned share of the last 12 months minus the share of the 12 before, in percentage points.
+	measure 'Returned change' =
+			VAR Sold = CALCULATE ( [12 months before], Sales[Quantity] > 0 )
+			VAR SentBack = - CALCULATE ( [12 months before], Sales[Quantity] < 0 )
+			RETURN
+			    ( [Returned] - DIVIDE ( SentBack, Sold ) ) * 100
+		formatString: ▲ 0.0 \p\t\s;▼ 0.0 \p\t\s;0.0 \p\t\s
+		displayFolder: Sales
+		lineageTag: a27f6485-a111-4acc-bcc8-91fbf2238008
+
+	/// Position of the product by sales in the last 12 months. The chart keeps the first 10.
+	measure 'Product rank' = IF ( HASONEVALUE ( Product[Product] ), RANKX ( ALLSELECTED ( Product[Product] ), [Last 12 months] ) )
+		formatString: 0
+		displayFolder: Sales
+		lineageTag: af60d31e-3019-4c3f-928c-d2b186409999
+
+	/// Share of the 2010 new customers who bought again the month after.
+	measure 'Bought again next month' =
+			VAR NewMonths = FILTER ( VALUES ( Customer[First month] ), Customer[First month] >= DATE ( 2010, 1, 1 ) && Customer[First month] < DATE ( 2010, 12, 1 ) )
+			VAR CameBack =
+			    SUMX (
+			        NewMonths,
+			        VAR MonthAfter = EDATE ( Customer[First month], 1 )
+			        RETURN
+			            CALCULATE ( [Customers], 'Date'[Month start] = MonthAfter )
+			    )
+			RETURN
+			    DIVIDE ( CameBack, SUMX ( NewMonths, [Customers] ) )
+		formatString: 0%
+		displayFolder: Customers
+		lineageTag: 7a947a8a-e3e8-4e21-b1f1-88ba4ece1143
+
+	measure 'Title, months' =
+			VAR Autumn = CALCULATE ( [Last 12 months], 'Date'[Month] IN { "Sep", "Oct", "Nov" } )
+			RETURN
+			    "September to November bring " & FORMAT ( DIVIDE ( Autumn, [Last 12 months] ), "0%" ) & " of the year"
+		displayFolder: Titles
+		lineageTag: 5cfbc9e3-2f95-460b-bb85-34d6960683ab
+
+	measure 'Title, products' =
+			VAR Best = TOPN ( 1, VALUES ( Product[Product] ), [Last 12 months] )
+			RETURN
+			    MAXX ( Best, Product[Product] ) & " leads the best sellers"
+		displayFolder: Titles
+		lineageTag: b14da901-339b-4c7e-a3e7-237125e6dd3d
+
+	measure 'Title, countries' =
+			VAR Change = CALCULATE ( [Sales change], ALL ( Country ), Country[Market] = "International" )
+			RETURN
+			    "Outside the UK, sales " & IF ( Change < 0, "fell ", "grew " ) & FORMAT ( ABS ( Change ), "0%" )
+		displayFolder: Titles
+		lineageTag: ee6ee3c4-93a4-46ae-91a7-6918c8e7b383
+
+	measure 'Title, groups' =
+			VAR People = CALCULATE ( [Share of customers], Customer[Group] = "Regulars" )
+			VAR Money = CALCULATE ( [Share of sales], Customer[Group] = "Regulars" )
+			RETURN
+			    "Regulars are " & FORMAT ( People, "0%" ) & " of customers and " & FORMAT ( Money, "0%" ) & " of sales"
+		displayFolder: Titles
+		lineageTag: 1664927e-dadf-42a4-ae34-20d59ce8499c
+
+	measure 'Title, slipping away' = FORMAT ( CALCULATE ( [Customers], Customer[Group] = "Slipping away" ), "#,0" ) & " customers are slipping away"
+		displayFolder: Titles
+		lineageTag: d97bf494-a95a-4f30-b2b1-07ed291843b9
+
+	measure 'Subtitle, slipping away' =
+			VAR Money = CALCULATE ( [Net sales], Customer[Group] = "Slipping away" )
+			RETURN
+			    "They have bought £" & FORMAT ( Money / 1000, "#,0" ) & "k since December 2009 and nothing in the last 90 days. Call these first."
+		displayFolder: Titles
+		lineageTag: 56e989a7-f5a5-49da-9c70-afa168e43e97
+
+	measure 'Title, bought again' = FORMAT ( [Bought again next month], "0%" ) & " of new customers buy again the next month"
+		displayFolder: Titles
+		lineageTag: 74de3557-0587-4139-bcc2-9ab9ffa7452e
+
+	/// Position of the country among those outside the UK, by sales in the last 12 months.
+	measure 'Country rank' = IF ( HASONEVALUE ( Country[Country] ), RANKX ( FILTER ( ALL ( Country ), Country[Market] = "International" ), [Last 12 months] ) )
+		formatString: 0
+		displayFolder: Sales
+		lineageTag: 13dda8cf-ae00-4b8d-8b6a-e49a6462270b
+
+	/// Longest bar of the product chart plus room for its label.
+	measure 'Axis, products' = 1.3 * MAXX ( VALUES ( Product[Product] ), [Last 12 months] )
+		formatString: #,0
+		displayFolder: Titles
+		lineageTag: d8608dc2-1d75-4775-8688-1851e5f4ee41
+
+	/// Longest bar of the country chart plus room for its label.
+	measure 'Axis, countries' = 1.3 * MAXX ( VALUES ( Country[Country] ), [Last 12 months] )
+		formatString: #,0
+		displayFolder: Titles
+		lineageTag: 8cdbfc83-2b32-411e-9eae-eb40aec18d7b
+
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: d mmm yyyy
+		lineageTag: 4e73aad3-2ea5-43d9-b615-51324ed553d1
+		summarizeBy: none
+		sourceColumn: date
+
+	column Invoice
+		dataType: string
+		lineageTag: c9c0a221-f83c-406e-a7cc-65debff16909
+		summarizeBy: none
+		sourceColumn: invoice
+
+	column Code
+		dataType: string
+		isHidden
+		lineageTag: 8e6869d5-d265-4775-abba-3f0ef93c834d
+		summarizeBy: none
+		sourceColumn: code
+
+	column 'Customer number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e80e7f82-e05c-4c94-aa5f-08d172490037
+		summarizeBy: none
+		sourceColumn: customer
+
+	column Country
+		dataType: string
+		isHidden
+		lineageTag: 0d9bd833-e172-4346-b199-07c731e1900a
+		summarizeBy: none
+		sourceColumn: country
+
+	column Quantity
+		dataType: int64
+		formatString: #,0
+		lineageTag: a684e946-545c-467d-acca-8327ad318708
+		summarizeBy: none
+		sourceColumn: quantity
+
+	/// Quantity times price. Fixed decimal, so totals match the file to the penny.
+	column Value
+		dataType: decimal
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		lineageTag: 060a189f-f0e3-4d25-9b85-6c185d962af3
+		summarizeBy: none
+		sourceColumn: value
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+				    Source = ReadTable("sales"),
+				    Typed = Table.TransformColumnTypes(Source, {{"date", type date}, {"customer", Int64.Type}, {"quantity", Int64.Type}, {"value", Currency.Type}})
+				in
+				    Typed
+

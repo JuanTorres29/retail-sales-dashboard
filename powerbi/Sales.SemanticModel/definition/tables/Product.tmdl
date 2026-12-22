@@ -1,0 +1,25 @@
+/// One row per product code, with its most used name.
+table Product
+	lineageTag: d8b600f9-48ba-467d-a814-35e54f0a69be
+
+	column Code
+		dataType: string
+		isKey
+		lineageTag: c29aaee2-7b1a-49be-ab9d-174f699843ce
+		summarizeBy: none
+		sourceColumn: code
+
+	column Product
+		dataType: string
+		lineageTag: fad0897a-d47f-4800-9979-5c4c2f59917a
+		summarizeBy: none
+		sourceColumn: product
+
+	partition Product = m
+		mode: import
+		source =
+				let
+				    Source = ReadTable("products")
+				in
+				    Source
+

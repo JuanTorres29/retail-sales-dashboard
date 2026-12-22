@@ -1,0 +1,25 @@
+/// One row per country of delivery.
+table Country
+	lineageTag: 30bc09ed-f8e6-4244-a418-dd9904f70d78
+
+	column Country
+		dataType: string
+		isKey
+		lineageTag: bef1f6f1-d99d-493a-bffe-86d29431d68d
+		summarizeBy: none
+		sourceColumn: country
+
+	column Market
+		dataType: string
+		lineageTag: 7f91e783-abae-4358-9dda-981de6417090
+		summarizeBy: none
+		sourceColumn: market
+
+	partition Country = m
+		mode: import
+		source =
+				let
+				    Source = ReadTable("countries")
+				in
+				    Source
+

@@ -1,0 +1,49 @@
+{
+  "name": "Sales-f904b511.json",
+  "dataColors": [
+    "#257DE0",
+    "#858B91",
+    "#1757AC",
+    "#5FA3EF",
+    "#0F7B6C",
+    "#B26A00",
+    "#7A4EB0",
+    "#B3282A"
+  ],
+  "good": "#006C10",
+  "neutral": "#B26A00",
+  "bad": "#B3282A",
+  "maximum": "#5FA3EF",
+  "center": "#A9CDF7",
+  "minimum": "#E6F1FE",
+  "null": "#FFFFFF",
+  "foreground": "#191919",
+  "foregroundNeutralSecondary": "#5F6368",
+  "foregroundNeutralTertiary": "#5F6368",
+  "background": "#FFFFFF",
+  "backgroundLight": "#E9ECEF",
+  "backgroundNeutral": "#E3E6E9",
+  "tableAccent": "#257DE0",
+  "textClasses": {
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 20,
+      "color": "#191919"
+    },
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 12,
+      "color": "#191919"
+    },
+    "header": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 10,
+      "color": "#191919"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 10,
+      "color": "#191919"
+    }
+  }
+}

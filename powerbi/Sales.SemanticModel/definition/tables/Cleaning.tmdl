@@ -1,0 +1,73 @@
+/// What happened to every line of the original file. The rows add up to the file as it came.
+table Cleaning
+	lineageTag: b2d3c6d3-e00e-499b-a5b1-9da4cd1a5de6
+
+	/// Lines of the original file.
+	measure Lines = SUM ( Cleaning[Line count] )
+		formatString: #,0
+		lineageTag: e5c85910-7287-4379-b144-fce89dc935da
+
+	/// Value of those lines, in pounds.
+	measure 'Value of those lines' = SUM ( Cleaning[Line value] )
+		formatString: \£#,0;-\£#,0;\£#,0
+		lineageTag: b044de87-9822-45e3-8ba1-782c95fb0385
+
+	/// Clean sales in this report minus clean sales in the reconciliation. It must be zero.
+	measure 'Difference with the file' = ROUND ( SUM ( Sales[Value] ), 2 ) - CALCULATE ( SUM ( Cleaning[Line value] ), Cleaning[Problem] = "Clean product sales" )
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		lineageTag: 71cef3b9-5afc-4353-8334-b612b22ed2a7
+
+	measure 'Title, cleaning' =
+			VAR AllLines = CALCULATE ( [Lines], ALL ( Cleaning ) )
+			VAR Kept = CALCULATE ( [Lines], ALL ( Cleaning ), Cleaning[Problem] = "Clean product sales" )
+			RETURN
+			    FORMAT ( AllLines - Kept, "#,0" ) & " of " & FORMAT ( AllLines, "#,0" ) & " lines were set aside, each for a named reason"
+		displayFolder: Titles
+		lineageTag: 187a800f-06eb-4f76-b576-c181bd2f9d60
+
+	column Step
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c4296541-0d2e-4dac-a1ad-467788aca853
+		summarizeBy: none
+		sourceColumn: step
+
+	column Problem
+		dataType: string
+		lineageTag: 989678de-9f93-46bd-aea0-37c3cde216a7
+		summarizeBy: none
+		sourceColumn: problem
+		sortByColumn: Step
+
+	column 'What was done'
+		dataType: string
+		lineageTag: 3ccdd0e8-6396-433d-bf5b-cf85dcb0721b
+		summarizeBy: none
+		sourceColumn: done
+
+	column 'Line count'
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: b121b5c6-77e3-45f3-8cf0-2abcc5766a4d
+		summarizeBy: none
+		sourceColumn: lines
+
+	column 'Line value'
+		dataType: decimal
+		isHidden
+		formatString: \£#,0.00;-\£#,0.00;\£#,0.00
+		lineageTag: 74bcb8cf-ecfe-488d-8318-0ae1eb9ff698
+		summarizeBy: none
+		sourceColumn: value
+
+	partition Cleaning = m
+		mode: import
+		source =
+				let
+				    Source = ReadTable("cleaning"),
+				    Typed = Table.TransformColumnTypes(Source, {{"step", Int64.Type}, {"lines", Int64.Type}, {"value", Currency.Type}})
+				in
+				    Typed
+

@@ -1,0 +1,16 @@
+relationship 'Sales to Date'
+	fromColumn: Sales.Date
+	toColumn: Date.Date
+
+relationship 'Sales to Product'
+	fromColumn: Sales.Code
+	toColumn: Product.Code
+
+relationship 'Sales to Country'
+	fromColumn: Sales.Country
+	toColumn: Country.Country
+
+relationship 'Sales to Customer'
+	fromColumn: Sales.'Customer number'
+	toColumn: Customer.'Customer number'
+
