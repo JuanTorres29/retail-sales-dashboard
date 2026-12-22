@@ -1,0 +1,58 @@
+/// Calendar of the file: December 2009 to December 2011. The shop's year runs from December to November.
+table Date
+	lineageTag: 04b615ed-d2b9-4576-9eea-b122cc5a3749
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: d mmm yyyy
+		lineageTag: d5200526-6dd9-4daf-b637-220eea5fc6bf
+		summarizeBy: none
+		sourceColumn: Date
+
+	column 'Month start'
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: b514b86e-f339-4c01-84ac-49d4bdc86b37
+		summarizeBy: none
+		sourceColumn: Month start
+
+	/// Month name, December first.
+	column Month
+		dataType: string
+		lineageTag: 9425e232-3f68-42cf-990a-ea578838080a
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: 'Month order'
+
+	column 'Month order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c12f20d2-c8aa-4c66-ab6c-da9316e2021b
+		summarizeBy: none
+		sourceColumn: Month order
+
+	/// Last 12 months (December 2010 to November 2011), 12 months before, or the nine loose days of December 2011.
+	column Period
+		dataType: string
+		lineageTag: fe8fcafe-11c1-4f2e-b817-39cbaeab9a04
+		summarizeBy: none
+		sourceColumn: Period
+
+	partition Date = m
+		mode: import
+		source =
+				let
+				    First = #date(2009, 12, 1),
+				    Last = #date(2011, 12, 31),
+				    Days = List.Dates(First, Duration.Days(Last - First) + 1, #duration(1, 0, 0, 0)),
+				    Dates = Table.FromColumns({Days}, type table [Date = date]),
+				    MonthStart = Table.AddColumn(Dates, "Month start", each Date.StartOfMonth([Date]), type date),
+				    Month = Table.AddColumn(MonthStart, "Month", each Date.ToText([Date], [Format = "MMM", Culture = "en-US"]), type text),
+				    MonthOrder = Table.AddColumn(Month, "Month order", each Number.Mod(Date.Month([Date]), 12) + 1, Int64.Type),
+				    Period = Table.AddColumn(MonthOrder, "Period", each if [Date] < #date(2010, 12, 1) then "12 months before" else if [Date] < #date(2011, 12, 1) then "Last 12 months" else "December 2011", type text)
+				in
+				    Period
+

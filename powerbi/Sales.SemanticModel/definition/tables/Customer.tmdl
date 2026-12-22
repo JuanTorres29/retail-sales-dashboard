@@ -1,0 +1,88 @@
+/// One row per customer number, with the group each one is in on 9 December 2011, the last day of the file.
+table Customer
+	lineageTag: 1fbabbe5-3b2c-4597-8db4-16438e898ba7
+
+	column 'Customer number'
+		dataType: int64
+		isKey
+		formatString: 0
+		lineageTag: 10484c6d-e054-4eac-a7d2-ccf37638ccb5
+		summarizeBy: none
+		sourceColumn: customer
+
+	/// First day of the month of the first purchase.
+	column 'First month' =
+			VAR FirstOrder = CALCULATE ( MIN ( Sales[Date] ), Sales[Quantity] > 0 )
+			RETURN
+			    IF ( NOT ISBLANK ( FirstOrder ), DATE ( YEAR ( FirstOrder ), MONTH ( FirstOrder ), 1 ) )
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 2b1cefab-33d1-4887-a903-a43f9515e9f9
+		summarizeBy: none
+
+	column 'Last order' = CALCULATE ( MAX ( Sales[Date] ), Sales[Quantity] > 0 )
+		dataType: dateTime
+		formatString: d mmm yyyy
+		lineageTag: 4a2adcb9-e403-43fa-90a2-31483aa3eafa
+		summarizeBy: none
+
+	column 'Orders to date' = CALCULATE ( DISTINCTCOUNT ( Sales[Invoice] ), Sales[Quantity] > 0 )
+		dataType: int64
+		formatString: #,0
+		lineageTag: 7868446e-e64f-49e2-a6ee-5057ebdc3e5a
+		summarizeBy: none
+
+	/// Regulars: 3 or more orders and one in the last 90 days. New or occasional: 1 or 2 orders, one in the last 90 days. Slipping away: last order 91 to 180 days ago. Gone quiet: more than 180 days.
+	column Group =
+			VAR DaysQuiet = DATEDIFF ( Customer[Last order], DATE ( 2011, 12, 9 ), DAY )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( Customer[Last order] ), "Returns only",
+			        DaysQuiet <= 90 && Customer[Orders to date] >= 3, "Regulars",
+			        DaysQuiet <= 90, "New or occasional",
+			        DaysQuiet <= 180, "Slipping away",
+			        "Gone quiet"
+			    )
+		dataType: string
+		lineageTag: e5319557-0a11-443b-a302-87e19623b130
+		summarizeBy: none
+		sortByColumn: 'Group order'
+
+	column 'Group order' =
+			VAR DaysQuiet = DATEDIFF ( Customer[Last order], DATE ( 2011, 12, 9 ), DAY )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( Customer[Last order] ), 5,
+			        DaysQuiet <= 90 && Customer[Orders to date] >= 3, 1,
+			        DaysQuiet <= 90, 2,
+			        DaysQuiet <= 180, 3,
+			        4
+			    )
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2f424577-035c-4f6c-ae15-8c88ccb6bd7e
+		summarizeBy: none
+
+	/// Label of the repeat-purchase table: month of the first purchase and how many customers started that month.
+	column 'First buy' =
+			VAR ThisMonth = Customer[First month]
+			VAR Started = COUNTROWS ( FILTER ( ALL ( Customer[Customer number], Customer[First month] ), Customer[First month] = ThisMonth ) )
+			RETURN
+			    IF ( NOT ISBLANK ( ThisMonth ), FORMAT ( ThisMonth, "mmm yyyy" ) & "  (" & FORMAT ( Started, "0" ) & ")" )
+		dataType: string
+		lineageTag: 558e3c18-79d4-44be-a4c4-6533c39c4361
+		summarizeBy: none
+		sortByColumn: 'First month'
+
+	partition Customer = m
+		mode: import
+		source =
+				let
+				    Source = ReadTable("customers"),
+				    Typed = Table.TransformColumnTypes(Source, {{"customer", Int64.Type}})
+				in
+				    Typed
+

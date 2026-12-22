@@ -1,0 +1,95 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "sales",
+  "displayName": "Sales",
+  "displayOption": "FitToPage",
+  "height": 720,
+  "width": 1280,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F6F7F8'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "outspace": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F6F7F8'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "market",
+      "target": "countries",
+      "type": "NoFilter"
+    },
+    {
+      "source": "countries",
+      "target": "kpis",
+      "type": "DataFilter"
+    },
+    {
+      "source": "countries",
+      "target": "months",
+      "type": "DataFilter"
+    },
+    {
+      "source": "countries",
+      "target": "products",
+      "type": "DataFilter"
+    },
+    {
+      "source": "products",
+      "target": "kpis",
+      "type": "DataFilter"
+    },
+    {
+      "source": "products",
+      "target": "months",
+      "type": "DataFilter"
+    },
+    {
+      "source": "products",
+      "target": "countries",
+      "type": "DataFilter"
+    }
+  ]
+}

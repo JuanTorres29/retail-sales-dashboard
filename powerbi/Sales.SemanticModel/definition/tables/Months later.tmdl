@@ -1,0 +1,20 @@
+/// Months after the first purchase, 1 to 12. Not related to any table: the measure reads the selected month.
+table 'Months later'
+	lineageTag: 3f018ba7-d019-4adc-94aa-c80d3af07e46
+
+	column 'Months later'
+		dataType: int64
+		isKey
+		formatString: +0
+		lineageTag: 930db1f4-6030-49c2-8337-f5602b9ded52
+		summarizeBy: none
+		sourceColumn: Months later
+
+	partition 'Months later' = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromColumns({{1..12}}, type table [Months later = Int64.Type])
+				in
+				    Source
+

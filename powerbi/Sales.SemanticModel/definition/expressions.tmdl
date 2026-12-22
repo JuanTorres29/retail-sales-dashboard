@@ -1,0 +1,14 @@
+/// Where the clean tables live. Change it to a folder of your own web address (keep the final slash).
+expression Folder = "https://raw.githubusercontent.com/JuanTorres29/retail-sales-dashboard/main/powerbi/data/" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 0cad5121-8135-415e-a9a4-e2ae6a494802
+
+	annotation PBI_ResultType = Text
+
+/// Reads one of the clean tables from that folder.
+expression ReadTable =
+		(name as text) as table =>
+		    Parquet.Document(Binary.Buffer(Web.Contents(Folder, [RelativePath = name & ".parquet"])))
+	lineageTag: 7338bd5f-1b5e-49b2-a0bd-b4e1cb3a7fd1
+
+	annotation PBI_ResultType = Function
+
