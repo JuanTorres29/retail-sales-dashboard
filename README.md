@@ -64,7 +64,7 @@ The first two download the public workbook and stop with an error if the lines o
 
 | File | What it is |
 |---|---|
-| `pipeline.py` | Load, clean, check and summarise (DuckDB SQL, Polars to read Excel) |
+| `pipeline.py` | Load, clean, check and summarize (DuckDB SQL, Polars to read Excel) |
 | `dashboard/template.html` | The page: plain HTML, CSS and JavaScript, no libraries |
 | `dashboard/index.html` | The result, with data and fonts inside |
 | `dashboard/customers-slipping-away.csv` | The call list |
